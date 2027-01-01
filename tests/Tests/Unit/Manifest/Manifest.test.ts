@@ -35,6 +35,7 @@ describe('Manifest', () => {
         expect(manifest.getPinnedRevision()).toBe(PIN);
         expect(manifest.getDeclaredComponents()).toStrictEqual(['sample']);
         expect(manifest.getDeclaredAdapters('sample')).toStrictEqual(['disk']);
+        expect(manifest.getComponentsWithAdapters()).toStrictEqual(['sample']);
         expect(manifest.getDeclaredAdapters('other')).toStrictEqual([]);
         expect(manifest.getDeclaredAdapters('constructor')).toStrictEqual([]);
         expect(manifest.getUnbuiltProviders()).toStrictEqual(['view']);
@@ -43,6 +44,7 @@ describe('Manifest', () => {
     it('accepts a manifest with no optional key', () => {
         const manifest = new Manifest(HarnessVectorFixture.getPath('manifests/undeclared-adapter.json'));
 
+        expect(manifest.getComponentsWithAdapters()).toStrictEqual([]);
         expect(manifest.getDeclaredAdapters('sample')).toStrictEqual([]);
         expect(manifest.getUnbuiltProviders()).toStrictEqual([]);
     });

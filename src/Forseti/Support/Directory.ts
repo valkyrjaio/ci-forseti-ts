@@ -6,7 +6,10 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-import { statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
+
+import { VectorDefectException } from '../Throwable/Exception/VectorDefectException.ts';
+import { CodePointOrder } from './CodePointOrder.ts';
 
 export class Directory {
     /**
@@ -14,5 +17,18 @@ export class Directory {
      */
     static exists(path: string): boolean {
         return statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+    }
+
+    /**
+     * Get the name of each entry of a directory, in order.
+     */
+    static getNames(path: string): string[] {
+        try {
+            return CodePointOrder.sort(readdirSync(path));
+        } catch (error) {
+            throw new VectorDefectException(`Cannot read \`${path}\`: it is not a readable directory`, {
+                cause: error,
+            });
+        }
     }
 }

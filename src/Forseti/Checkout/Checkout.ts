@@ -82,11 +82,9 @@ export class Checkout {
         }
 
         // Each entry ends with a NUL, and it holds two letters and a space before the path
-        return status.output
-            .split('\0')
-            .slice(0, -1)
-            .map((entry) => entry.slice(3))
-            .sort((first, second) => CodePointOrder.compare(first, second));
+        const entries = status.output.split('\0').slice(0, -1);
+
+        return CodePointOrder.sort(entries.map((entry) => entry.slice(3)));
     }
 
     protected isRoot(topLevel: GitResult): boolean {
