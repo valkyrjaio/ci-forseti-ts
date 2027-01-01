@@ -19,10 +19,7 @@ export class ValueComparison {
         }
 
         if (Array.isArray(expected) && Array.isArray(actual)) {
-            return (
-                expected.length === actual.length &&
-                expected.every((element, index) => this.isEqual(element, actual[index]))
-            );
+            return this.isEqualList(expected, actual);
         }
 
         if (this.isEmpty(expected) && this.isEmpty(actual)) {
@@ -49,6 +46,13 @@ export class ValueComparison {
             Object.entries(actual)
                 .filter(([key]) => Object.hasOwn(expected, key))
                 .map(([key, value]) => [key, this.getSubset(expected[key], value)]),
+        );
+    }
+
+    protected static isEqualList(expected: readonly unknown[], actual: readonly unknown[]): boolean {
+        return (
+            expected.length === actual.length &&
+            expected.every((element, index) => this.isEqual(element, actual[index]))
         );
     }
 
