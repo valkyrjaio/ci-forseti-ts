@@ -122,15 +122,47 @@ A third argument turns the raw result of a step into neutral data.
 for each one. Use `runNestedStepsSync()` in a function that cannot wait, such as
 a factory of a container.
 
-Remove the copies after the tests of a file:
+`VectorReporter` connects the package to Vitest. `provideVectors()` gives the
+cases, and `assertVector()` runs one of them:
 
 ```ts
-import { TemporaryCopy } from '@valkyrjaio/ci-forseti/Support/TemporaryCopy.ts';
+import { join } from 'node:path';
 
-afterAll(() => {
-    TemporaryCopy.removeAll();
+import { Checkout } from '@valkyrjaio/ci-forseti/Checkout/Checkout.ts';
+import { Manifest } from '@valkyrjaio/ci-forseti/Manifest/Manifest.ts';
+import { TemporaryCopy } from '@valkyrjaio/ci-forseti/Support/TemporaryCopy.ts';
+import { CodeTrees } from '@valkyrjaio/ci-forseti/Vector/CodeTrees.ts';
+import { VectorInput } from '@valkyrjaio/ci-forseti/Vector/VectorInput.ts';
+import { VectorLoader } from '@valkyrjaio/ci-forseti/Vector/VectorLoader.ts';
+import { VectorReporter } from '@valkyrjaio/ci-forseti/Vector/VectorReporter.ts';
+import { VectorRunner } from '@valkyrjaio/ci-forseti/Vector/VectorRunner.ts';
+import { afterAll, describe, it } from 'vitest';
+
+import { greet } from '../src/greet.ts';
+
+const root = join(import.meta.dirname, '..');
+const reporter = new VectorReporter(
+    new VectorLoader(Checkout.fromEnvironment(), new Manifest(join(root, 'parity.json'))),
+    new VectorRunner(new CodeTrees(join(root, 'src'), [import.meta.dirname])),
+);
+
+describe('Greeter', () => {
+    afterAll(() => {
+        TemporaryCopy.removeAll();
+    });
+
+    it.for(reporter.provideVectors('sample.greeter.greet'))('greet: $id', async (vectorCase, context) => {
+        await reporter.assertVector(vectorCase, context, (input) => greet(VectorInput.string(input)));
+    });
 });
 ```
+
+Use `it.for()`, because `it.each()` gives a test no context. A gap and a skip
+mark the test as skipped, with the reason. A failure and a defect fail it.
+`assertOutcome()` reports an outcome of `VectorParity` in the same way.
+
+`TemporaryCopy.removeAll()` removes the copies that the loader made for the
+fixtures of a case.
 
 `VectorParity` checks the repository itself. Each check gives an `Outcome`, and
 it never throws for a check that does not pass:
