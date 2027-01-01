@@ -35,18 +35,11 @@ export class TemporaryCopy {
     }
 
     /**
-     * Remove a copy, its directory, and everything in that directory.
-     */
-    static remove(path: string): void {
-        this.removeDirectory(dirname(path));
-    }
-
-    /**
-     * Remove every copy of this process.
+     * Remove every copy of this process, with everything in the directory of each one.
      */
     static removeAll(): void {
         for (const copy of this.copies.splice(0)) {
-            this.remove(copy);
+            this.removeDirectory(dirname(copy));
         }
     }
 
