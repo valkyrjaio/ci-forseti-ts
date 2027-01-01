@@ -51,6 +51,23 @@ for (const vectorCase of loader.getCases('container.manager.child-container.get-
 }
 ```
 
+`VectorInput` reads each value of an input as the type that the test needs. A
+value of another type is a defect of the test, so a vector that changes its
+shape never passes by accident:
+
+```ts
+import { VectorInput } from '@valkyrjaio/ci-forseti/Vector/VectorInput.ts';
+
+const input = VectorInput.map(vectorCase.input);
+
+const path = VectorInput.string(input['path']);
+const length = VectorInput.optional(input['length'], (value) => VectorInput.integer(value));
+const mode = VectorInput.name(input['mode'], { READ: Mode.READ, WRITE: Mode.WRITE });
+```
+
+Give `optional()` a closure as the example does. A read such as
+`VectorInput.integer` needs its class, so it cannot be passed on its own.
+
 Remove the copies after the tests of a file:
 
 ```ts
