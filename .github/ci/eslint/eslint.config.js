@@ -1,5 +1,5 @@
 /*
- * This file is part of the Project Template package.
+ * This file is part of the Valkyrja Forseti package.
  *
  * Copyright (c) 2016-present Melech Mizrachi
  *
@@ -22,7 +22,7 @@ export default tseslint.config(eslint.configs.recommended, tseslint.configs.stri
         },
     },
     plugins: {
-        local: { rules: { 'copyright-header': CopyrightHeaderFactory.getRule('Project Template') } },
+        local: { rules: { 'copyright-header': CopyrightHeaderFactory.getRule('Valkyrja Forseti') } },
     },
     rules: {
         'local/copyright-header': 'error',
