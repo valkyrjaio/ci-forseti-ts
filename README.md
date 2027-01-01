@@ -68,6 +68,33 @@ const mode = VectorInput.name(input['mode'], { READ: Mode.READ, WRITE: Mode.WRIT
 Give `optional()` a closure as the example does. A read such as
 `VectorInput.integer` needs its class, so it cannot be passed on its own.
 
+`VectorRunner` runs one case. It gives the input to your closure, waits for the
+result, compares it with the case, and gives an `Outcome`. It never throws for a
+case that does not pass:
+
+```ts
+import { join } from 'node:path';
+
+import { CodeTrees } from '@valkyrjaio/ci-forseti/Vector/CodeTrees.ts';
+import { VectorRunner } from '@valkyrjaio/ci-forseti/Vector/VectorRunner.ts';
+
+const trees = new CodeTrees(join(import.meta.dirname, 'src'), [join(import.meta.dirname, 'tests')]);
+const runner = new VectorRunner(trees);
+const outcome = await runner.check(vectorCase, (input) => greet(VectorInput.string(input)));
+```
+
+`CodeTrees` names your source directory and your test directories. An error of
+JavaScript itself, such as a `TypeError`, is a defect of the test when a file of
+the tests raised it, and a result of your code when a file of the source did. A
+wrong argument can raise its error inside the function that you call, so that
+error counts as a result of your code. `VectorInput` gives each argument the
+right type.
+
+- `VectorRunner.anyOrder(list)` marks a list whose order does not count.
+- `VectorRunner.unsupported(reason)` reports that your code lacks the operation.
+- The second argument of the constructor gives the shared names of an error,
+  where they are not the class name.
+
 Remove the copies after the tests of a file:
 
 ```ts
