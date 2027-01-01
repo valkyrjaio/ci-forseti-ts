@@ -8,6 +8,8 @@ The TypeScript harness for the test vectors of
 [`valkyrjaio/forseti`][forseti url]. A vector states one behavior of Valkyrja as
 data, and every language port runs the same vectors.
 
+The harness is on the [`master`][master url] branch, and this branch holds none.
+
 <p>
     <a href="https://github.com/valkyrjaio/ci-forseti-ts/blob/26.x/LICENSE.md"><img src="https://img.shields.io/github/license/valkyrjaio/ci-forseti-ts.svg" alt="License"></a>
     <a href="https://github.com/valkyrjaio/ci-forseti-ts/actions/workflows/ci.yml?query=branch%3A26.x"><img src="https://github.com/valkyrjaio/ci-forseti-ts/actions/workflows/ci.yml/badge.svg?branch=26.x" alt="CI Status"></a>
