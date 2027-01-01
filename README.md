@@ -21,6 +21,49 @@ data, and every language port runs the same vectors.
 npm install --save-dev @valkyrjaio/ci-forseti
 ```
 
+## Usage
+
+A repository that runs the vectors has a `parity.json` at its root. The file
+pins a revision of Forseti, and it declares the components that must pass:
+
+```json
+{
+    "vectors": "0123456789abcdef0123456789abcdef01234567",
+    "components": ["container"]
+}
+```
+
+`VALKYRJA_VECTORS_PATH` names a checkout of Forseti at that revision. The
+package reads the checkout, and it never downloads one.
+
+`VectorLoader` gives the cases of one operation. A map whose only key is
+`fixture` becomes the path of a copy, so a test can change the file:
+
+```ts
+import { Checkout } from '@valkyrjaio/ci-forseti/Checkout/Checkout.ts';
+import { Manifest } from '@valkyrjaio/ci-forseti/Manifest/Manifest.ts';
+import { VectorLoader } from '@valkyrjaio/ci-forseti/Vector/VectorLoader.ts';
+
+const loader = new VectorLoader(Checkout.fromEnvironment(), new Manifest('parity.json'));
+
+for (const vectorCase of loader.getCases('container.manager.child-container.get-service')) {
+    // vectorCase.input, and one of vectorCase.expect, vectorCase.throws and vectorCase.fails
+}
+```
+
+Remove the copies after the tests of a file:
+
+```ts
+import { TemporaryCopy } from '@valkyrjaio/ci-forseti/Support/TemporaryCopy.ts';
+
+afterAll(() => {
+    TemporaryCopy.removeAll();
+});
+```
+
+A `VectorDefectException` reports a manifest, a checkout or a vector file that
+is not valid. [`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
+
 ## Versioning and Release Process
 
 This package follows [semantic versioning][semantic versioning url] with a
@@ -48,6 +91,7 @@ This package is open-source software licensed under the
 [MIT license][MIT license url]. See [`LICENSE.md`](./LICENSE.md).
 
 [forseti url]: https://github.com/valkyrjaio/forseti
+[harness url]: https://github.com/valkyrjaio/architecture/blob/master/convention/TEST_VECTOR_HARNESS.md
 [vocabulary url]: https://github.com/valkyrjaio/.github/blob/26.x/VOCABULARY.md
 [contributing url]: https://github.com/valkyrjaio/.github/blob/26.x/CONTRIBUTING.md
 [security vulnerabilities url]: https://github.com/valkyrjaio/.github/blob/26.x/SECURITY.md
