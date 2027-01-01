@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ForsetiInfo } from '../../../../../src/Forseti/Constant/ForsetiInfo.ts';
+import { ForsetiInfo } from '../../../../src/Forseti/Constant/ForsetiInfo.ts';
 
 describe('ForsetiInfo', () => {
     // The release workflow rewrites both constants, so assert their shape and never an exact value.
