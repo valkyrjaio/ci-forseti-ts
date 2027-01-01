@@ -1,5 +1,5 @@
 /*
- * This file is part of the Project Template package.
+ * This file is part of the Valkyrja Forseti package.
  *
  * Copyright (c) 2016-present Melech Mizrachi
  *
@@ -8,15 +8,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { TemplateInfo } from '../../../../../src/Template/Constant/TemplateInfo.ts';
+import { ForsetiInfo } from '../../../../src/Forseti/Constant/ForsetiInfo.ts';
 
-describe('TemplateInfo', () => {
+describe('ForsetiInfo', () => {
     // The release workflow rewrites both constants, so assert their shape and never an exact value.
     it('exposes the version', () => {
-        expect(TemplateInfo.VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+        expect(ForsetiInfo.VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     });
 
     it('exposes the version build date time', () => {
-        expect(TemplateInfo.VERSION_BUILD_DATE_TIME).toMatch(/^[A-Z][a-z]+ \d{1,2} \d{4} \d{2}:\d{2}:\d{2} MST$/);
+        expect(ForsetiInfo.VERSION_BUILD_DATE_TIME).toMatch(/^[A-Z][a-z]+ \d{1,2} \d{4} \d{2}:\d{2}:\d{2} MST$/);
     });
 });

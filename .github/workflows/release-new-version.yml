@@ -19,6 +19,7 @@ run-name: "Release ${{ inputs.bump }} bump on ${{ github.ref_name }}"
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -36,5 +37,12 @@ jobs:
           {"name": "Prettier",             "directory": ".github/ci/prettier"},
           {"name": "Vitest",               "directory": ".github/ci/vitest"}
         ]
-      info-file-path: src/Template/Constant/TemplateInfo.ts
-      info-file-name: TemplateInfo
+      info-file-path: src/Forseti/Constant/ForsetiInfo.ts
+      info-file-name: ForsetiInfo
+
+  publish:
+    needs: release
+    # A release that finds no pending commit skips the jobs that write a version, and this
+    # job would then offer the registry a version it holds already, which fails the run.
+    if: needs.release.outputs.should-release == 'true'
+    uses: valkyrjaio/.github/.github/workflows/_ts-release-npm-publish.yml@6d2df22a45feb61ce2f036e93a0a5c48ddfb7fec
