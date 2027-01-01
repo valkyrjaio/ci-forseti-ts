@@ -7,6 +7,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import type { ExecFileSyncOptionsWithStringEncoding } from 'node:child_process';
 import { cpSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -68,10 +69,13 @@ export class GitRepositoryFixture {
     }
 
     private git(...command: string[]): string {
-        // No hook and no configuration of the user reaches the repository
-        return execFileSync('git', ['-C', this.root, ...command], {
+        const options: ExecFileSyncOptionsWithStringEncoding = {
             encoding: 'utf8',
+            // No hook and no configuration of the user reaches the repository
             env: { ...this.getEnvironment(), GIT_CONFIG_NOSYSTEM: '1' },
-        });
+        };
+
+        // The PATH of the caller finds git, because git has no path that is the same on each machine
+        return execFileSync('git', ['-C', this.root, ...command], options); // NOSONAR
     }
 }

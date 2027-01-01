@@ -7,6 +7,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import type { SpawnSyncOptionsWithStringEncoding } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -103,12 +104,15 @@ export class Checkout {
         // A git hook exports GIT_DIR, and git then reads the repository of the hook
         const environment = Object.entries(this.environment).filter(([name]) => !name.startsWith('GIT_'));
 
-        const result = spawnSync('git', ['-C', this.path, ...command], {
+        const options: SpawnSyncOptionsWithStringEncoding = {
             encoding: 'utf8',
             env: Object.fromEntries(environment),
             maxBuffer: Infinity,
             stdio: ['ignore', 'pipe', 'ignore'],
-        });
+        };
+
+        // The PATH of the caller finds git, because git has no path that is the same on each machine
+        const result = spawnSync('git', ['-C', this.path, ...command], options); // NOSONAR
 
         return new GitResult(result.error === undefined, result.status === 0, result.stdout);
     }
