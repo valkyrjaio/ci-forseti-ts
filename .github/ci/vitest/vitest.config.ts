@@ -1,5 +1,5 @@
 /*
- * This file is part of the Project Template package.
+ * This file is part of the Valkyrja Forseti package.
  *
  * Copyright (c) 2016-present Melech Mizrachi
  *
@@ -24,10 +24,9 @@ export default defineConfig({
             include: ['src/**/*.ts'],
             exclude: ['src/**/*.test.ts'],
             reportsDirectory,
-            // The gate's floor. The architecture guide's definition of done is 100% line *and*
-            // branch, per file, and nothing enforced it before: the report was generated and then
-            // ignored, so a run at 55% passed exactly like one at 100%.
+            // Every file reaches 100%, so a file with a gap cannot hide behind the others
             thresholds: {
+                perFile: true,
                 lines: 100,
                 branches: 100,
                 functions: 100,
