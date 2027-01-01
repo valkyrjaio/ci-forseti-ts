@@ -61,6 +61,19 @@ afterAll(() => {
 });
 ```
 
+`VectorParity` checks the repository itself. Each check gives an `Outcome`, and
+it never throws for a check that does not pass. `pinnedRevision()` checks that the
+checkout is at the pinned revision, with no local change:
+
+```ts
+import { VectorParity } from '@valkyrjaio/ci-forseti/Vector/VectorParity.ts';
+
+const parity = new VectorParity(Checkout.fromEnvironment(), new Manifest('parity.json'));
+const outcome = parity.pinnedRevision();
+
+// outcome.status is an OutcomeStatus, and outcome.message gives the reason
+```
+
 A `VectorDefectException` reports a manifest, a checkout or a vector file that
 is not valid. [`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
 
