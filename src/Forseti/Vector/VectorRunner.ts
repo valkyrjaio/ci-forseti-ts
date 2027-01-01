@@ -9,13 +9,17 @@
 import { Outcome } from '../Outcome/Data/Outcome.ts';
 import { OutcomeStatus } from '../Outcome/Enum/OutcomeStatus.ts';
 import { ValueComparison } from '../Support/ValueComparison.ts';
+import { ValueCopy } from '../Support/ValueCopy.ts';
 import { ValueText } from '../Support/ValueText.ts';
 import { VectorDefectException } from '../Throwable/Exception/VectorDefectException.ts';
 import { VectorFailureException } from '../Throwable/Exception/VectorFailureException.ts';
 import type { CodeTrees } from './CodeTrees.ts';
 import { AnyOrderList } from './Data/AnyOrderList.ts';
 import type { VectorCase } from './Data/VectorCase.ts';
+import type { VectorStep } from './Data/VectorStep.ts';
 import { Comparison } from './Enum/Comparison.ts';
+import { VectorStepFactory } from './Factory/VectorStepFactory.ts';
+import { VectorInput } from './VectorInput.ts';
 
 export class VectorRunner {
     /** The errors that a test framework, or `node:assert`, raises for a failed assertion. */
@@ -62,6 +66,151 @@ export class VectorRunner {
             OutcomeStatus.GAP,
             `Gap: parity.json does not declare the component \`${vectorCase.component}\`. ${outcome.message}`,
         );
+    }
+
+    /**
+     * Run the steps of an input in order, and get the result of each step.
+     *
+     * @param steps   The `steps` of the input
+     * @param call    Runs one step, and gives its raw result or a promise of it
+     * @param project Turns a raw result into neutral data
+     */
+    async runSteps(
+        steps: unknown,
+        call: (step: VectorStep) => unknown,
+        project: (step: VectorStep, result: unknown) => unknown = (_, result) => result,
+    ): Promise<unknown[]> {
+        const list = VectorStepFactory.fromInput(steps, 'parent');
+        const raw: unknown[] = [];
+        const results: unknown[] = [];
+
+        for (const [index, step] of list.entries()) {
+            try {
+                raw.push(this.getKept(step, await this.runStep(step, raw, call)));
+                const result = this.isProjected(step) ? await project(step, raw[index]) : raw[index];
+
+                // A later step can change a list or a map that the port keeps
+                results.push(ValueCopy.fromValue(result));
+            } catch (throwable) {
+                results.push(this.catchStep(step, index, index === list.length - 1, throwable));
+                raw[index] = null;
+            }
+        }
+
+        return results;
+    }
+
+    /**
+     * Run a list of steps inside a call that waits for them.
+     *
+     * @param steps The list of steps
+     * @param call  Runs one step. A step that names no object has no `on`
+     */
+    async runNestedSteps(steps: unknown, call: (step: VectorStep) => unknown): Promise<void> {
+        const raw: unknown[] = [];
+
+        for (const step of VectorStepFactory.fromInput(steps, null)) {
+            try {
+                raw.push(this.getKept(step, await this.runStep(step, raw, call)));
+            } catch (throwable) {
+                raw.push(this.catchNestedStep(step, throwable));
+            }
+        }
+    }
+
+    /**
+     * Run a list of steps inside a call that cannot wait, such as a factory of a container.
+     *
+     * @param steps The list of steps
+     * @param call  Runs one step, and gives no promise. A step that names no object has no `on`
+     */
+    runNestedStepsSync(steps: unknown, call: (step: VectorStep) => unknown): void {
+        const raw: unknown[] = [];
+
+        for (const step of VectorStepFactory.fromInput(steps, null)) {
+            try {
+                const result = this.runStep(step, raw, call);
+
+                // Nothing would wait for it, so an error of the step would be lost
+                if (result instanceof Promise) {
+                    throw new VectorDefectException(
+                        `The step \`${step.call}\` gives a promise where nothing waits for it`,
+                    );
+                }
+
+                raw.push(this.getKept(step, result));
+            } catch (throwable) {
+                raw.push(this.catchNestedStep(step, throwable));
+            }
+        }
+    }
+
+    /**
+     * Run one step, and get its raw result.
+     *
+     * @param raw The raw result of each earlier step
+     */
+    protected runStep(step: VectorStep, raw: readonly unknown[], call: (step: VectorStep) => unknown): unknown {
+        return step.call === 'same'
+            ? this.getEarlierResult(step, 0, raw) === this.getEarlierResult(step, 1, raw)
+            : call(step);
+    }
+
+    /**
+     * Get the raw result that a later step can name.
+     */
+    protected getKept(step: VectorStep, result: unknown): unknown {
+        return step.catches ? null : (result ?? null);
+    }
+
+    protected isProjected(step: VectorStep): boolean {
+        return !step.catches && step.call !== 'same';
+    }
+
+    /**
+     * Get the result of a step that threw, or throw when the step does not catch.
+     */
+    protected catchStep(step: VectorStep, index: number, isLast: boolean, throwable: unknown): string {
+        if (!this.isResult(throwable)) {
+            throw throwable;
+        }
+
+        if (step.catches) {
+            return this.getName(throwable);
+        }
+
+        if (isLast) {
+            throw throwable;
+        }
+
+        throw new VectorFailureException(
+            `Step ${String(index)} \`${step.call}\` threw before the last step: ${this.describe(throwable)}`,
+            { cause: throwable },
+        );
+    }
+
+    /**
+     * Get the raw result of a nested step that threw, or throw when the step does not catch.
+     */
+    protected catchNestedStep(step: VectorStep, throwable: unknown): null {
+        if (!step.catches || !this.isResult(throwable)) {
+            throw throwable;
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the raw result of the earlier step that an argument of `same` names.
+     */
+    protected getEarlierResult(step: VectorStep, argument: number, raw: readonly unknown[]): unknown {
+        const index = VectorInput.integer(step.args[argument]);
+
+        if (!(index in raw)) {
+            throw new VectorDefectException(`The step \`same\` names the step ${String(index)}, which did not run yet`);
+        }
+
+        return raw[index];
     }
 
     protected async getOutcome(vectorCase: VectorCase, consumer: (input: unknown) => unknown): Promise<Outcome> {
@@ -172,6 +321,17 @@ export class VectorRunner {
      */
     protected getFailureOfError(error: Error): Error | null {
         return this.getCause(error, (cause) => cause instanceof VectorFailureException);
+    }
+
+    /**
+     * Check whether a throwable is a result of the operation, and not a defect or a failure that leaves the steps.
+     */
+    protected isResult(throwable: unknown): throwable is Error {
+        return (
+            throwable instanceof Error &&
+            this.getDefect(throwable) === null &&
+            this.getFailureOfError(throwable) === null
+        );
     }
 
     /**
