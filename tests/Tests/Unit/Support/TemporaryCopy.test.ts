@@ -44,7 +44,7 @@ describe('TemporaryCopy', () => {
         writeFileSync(join(dirname(copy), 'nested', 'file'), '');
         symlinkSync(outside.path, join(dirname(copy), 'link'));
 
-        TemporaryCopy.remove(copy);
+        TemporaryCopy.removeAll();
 
         expect(existsSync(dirname(copy))).toBe(false);
         expect(existsSync(kept)).toBe(true);
@@ -75,20 +75,23 @@ describe('TemporaryCopy', () => {
         chmodSync(locked, 0);
         chmodSync(dirname(copy), 0);
 
-        TemporaryCopy.remove(copy);
+        TemporaryCopy.removeAll();
 
         expect(existsSync(dirname(copy))).toBe(false);
     });
 
-    it('accepts a copy that a test removed', () => {
+    it('accepts a copy and a directory that a test removed', () => {
         const copy = TemporaryCopy.create(FILE, tmpdir());
+        const other = TemporaryCopy.create(FILE, tmpdir());
+        const last = TemporaryCopy.create(FILE, tmpdir());
 
         rmSync(copy);
+        rmSync(dirname(other), { recursive: true });
 
-        TemporaryCopy.remove(copy);
-        TemporaryCopy.remove(copy);
+        TemporaryCopy.removeAll();
 
         expect(existsSync(dirname(copy))).toBe(false);
+        expect(existsSync(dirname(last))).toBe(false);
     });
 
     it('rejects a parent that does not exist', () => {
