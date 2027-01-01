@@ -62,8 +62,15 @@ afterAll(() => {
 ```
 
 `VectorParity` checks the repository itself. Each check gives an `Outcome`, and
-it never throws for a check that does not pass. `pinnedRevision()` checks that the
-checkout is at the pinned revision, with no local change:
+it never throws for a check that does not pass:
+
+- `pinnedRevision()`: the checkout is at the pinned revision, with no local
+  change.
+- `knownComponents()` and `knownAdapters()`: Forseti has vectors for each
+  component and each adapter that `parity.json` declares.
+- `consumers()`: the tests use each operation of a component. An undeclared
+  component is a gap, and an operation of an undeclared adapter does not count.
+  The check takes the list of the operations that the tests use.
 
 ```ts
 import { VectorParity } from '@valkyrjaio/ci-forseti/Vector/VectorParity.ts';

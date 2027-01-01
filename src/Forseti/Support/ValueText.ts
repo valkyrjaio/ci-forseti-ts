@@ -37,9 +37,9 @@ export class ValueText {
      * Write a map with its keys in the order of their code points.
      */
     protected static fromMap(map: Record<string, unknown>): string {
-        const entries = Object.keys(map)
-            .sort((first, second) => CodePointOrder.compare(first, second))
-            .map((key) => `${JSON.stringify(key)}:${this.fromValue(map[key])}`);
+        const entries = CodePointOrder.sort(Object.keys(map)).map(
+            (key) => `${JSON.stringify(key)}:${this.fromValue(map[key])}`,
+        );
 
         return `{${entries.join(',')}}`;
     }

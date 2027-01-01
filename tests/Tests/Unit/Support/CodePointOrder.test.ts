@@ -14,13 +14,6 @@ describe('CodePointOrder', () => {
     it('sorts by the code point and not by the code unit', () => {
         const texts = ['\u{1F600}', '\uFF61', 'b', 'B', '10', '9'];
 
-        expect(texts.sort((first, second) => CodePointOrder.compare(first, second))).toStrictEqual([
-            '10',
-            '9',
-            'B',
-            'b',
-            '\uFF61',
-            '\u{1F600}',
-        ]);
+        expect(CodePointOrder.sort(texts)).toStrictEqual(['10', '9', 'B', 'b', '\uFF61', '\u{1F600}']);
     });
 });

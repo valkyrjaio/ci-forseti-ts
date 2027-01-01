@@ -43,6 +43,13 @@ export class Manifest {
     }
 
     /**
+     * Get the components that the manifest declares an adapter list for.
+     */
+    getComponentsWithAdapters(): readonly string[] {
+        return [...this.getData().adapters.keys()];
+    }
+
+    /**
      * Get the providers that the manifest lists as not built.
      */
     getUnbuiltProviders(): readonly string[] {

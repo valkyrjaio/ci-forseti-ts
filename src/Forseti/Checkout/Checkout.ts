@@ -51,6 +51,7 @@ export class Checkout {
         const topLevel = this.runGit(['rev-parse', '--show-toplevel']);
 
         // Git also answers inside a directory of another repository, and it then names that repository
+        // The definition counts each failure of this command as no checkout, such as a broken configuration
         if (topLevel.started && !this.isRoot(topLevel)) {
             return null;
         }
@@ -82,11 +83,9 @@ export class Checkout {
         }
 
         // Each entry ends with a NUL, and it holds two letters and a space before the path
-        return status.output
-            .split('\0')
-            .slice(0, -1)
-            .map((entry) => entry.slice(3))
-            .sort((first, second) => CodePointOrder.compare(first, second));
+        const entries = status.output.split('\0').slice(0, -1);
+
+        return CodePointOrder.sort(entries.map((entry) => entry.slice(3)));
     }
 
     protected isRoot(topLevel: GitResult): boolean {

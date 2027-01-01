@@ -12,6 +12,8 @@ import { join } from 'node:path';
 
 import type { Checkout } from '../Checkout/Checkout.ts';
 import type { Manifest } from '../Manifest/Manifest.ts';
+import { CodePointOrder } from '../Support/CodePointOrder.ts';
+import { Directory } from '../Support/Directory.ts';
 import { JsonFile } from '../Support/JsonFile.ts';
 import { TemporaryCopy } from '../Support/TemporaryCopy.ts';
 import { ValueMap } from '../Support/ValueMap.ts';
@@ -52,6 +54,63 @@ export class VectorLoader {
         }
 
         return path;
+    }
+
+    /**
+     * Get each component that has a `vectors/` directory, in order.
+     */
+    getKnownComponents(): string[] {
+        const directory = join(this.checkout.path, 'component');
+
+        return Directory.getNames(directory).filter((name) => Directory.exists(join(directory, name, 'vectors')));
+    }
+
+    /**
+     * Get each declared adapter that no vector file of its component names, as `component.name`, in order.
+     */
+    getUnknownAdapters(): string[] {
+        const known = this.getKnownComponents();
+
+        return CodePointOrder.sort(
+            this.manifest.getComponentsWithAdapters().flatMap((component) => {
+                const adapters = known.includes(component) ? this.getAdapters(component) : [];
+
+                return this.manifest
+                    .getDeclaredAdapters(component)
+                    .filter((adapter) => !adapters.includes(adapter))
+                    .map((adapter) => `${component}.${adapter}`);
+            }),
+        );
+    }
+
+    /**
+     * Get the operations of one component that the port consumes, in order.
+     */
+    getOperations(component: string): string[] {
+        const declared = [null, ...this.manifest.getDeclaredAdapters(component)];
+
+        return this.getAllOperations(component).filter((operation) =>
+            declared.includes(this.getFile(operation).adapter),
+        );
+    }
+
+    /**
+     * Get the adapter that each vector file of a component names, or null for a file that names none.
+     */
+    protected getAdapters(component: string): (string | null)[] {
+        return this.getAllOperations(component).map((operation) => this.getFile(operation).adapter);
+    }
+
+    /**
+     * Get the operation of each vector file of a component, in order.
+     */
+    protected getAllOperations(component: string): string[] {
+        const operations = Directory.getNames(join(this.checkout.path, 'component', component, 'vectors'))
+            .filter((name) => name.endsWith('.json'))
+            .map((name) => `${component}.${name.slice(0, -'.json'.length)}`);
+
+        // The extension changes the order of `all.json` and `all-by.json`
+        return CodePointOrder.sort(operations);
     }
 
     protected getComponent(operation: string): string {

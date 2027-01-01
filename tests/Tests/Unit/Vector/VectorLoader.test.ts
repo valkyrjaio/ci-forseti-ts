@@ -107,4 +107,18 @@ describe('VectorLoader', () => {
             new VectorDefectException('The fixture `absent` of the component `sample` does not exist'),
         );
     });
+
+    it('gives the operations in order, and not the order of their files', () => {
+        for (const name of ['send-all', 'send']) {
+            directory.write(`component/mail/vectors/${name}.json`, {
+                operation: `mail.${name}`,
+                cases: [{ id: 'a', expect: 1 }],
+            });
+        }
+
+        expect(getLoader({ components: [] }, directory.path).getOperations('mail')).toStrictEqual([
+            'mail.send',
+            'mail.send-all',
+        ]);
+    });
 });
