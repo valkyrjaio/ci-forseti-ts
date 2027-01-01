@@ -70,7 +70,8 @@ it never throws for a check that does not pass:
   component and each adapter that `parity.json` declares.
 - `consumers()`: the tests use each operation of a component. An undeclared
   component is a gap, and an operation of an undeclared adapter does not count.
-  The check takes the list of the operations that the tests use.
+  The check takes the list of the operations that the tests use, and
+  `getConsumedOperations()` reads that list from the source of the tests.
 
 ```ts
 import { VectorParity } from '@valkyrjaio/ci-forseti/Vector/VectorParity.ts';
@@ -81,8 +82,27 @@ const outcome = parity.pinnedRevision();
 // outcome.status is an OutcomeStatus, and outcome.message gives the reason
 ```
 
+```ts
+const outcome = parity.consumers('container', parity.getConsumedOperations('tests'));
+```
+
+Write the operation as a literal string, as the first argument. An operation in a
+constant or a variable does not count. Where your tests load the cases through a
+function of your own, name that function in `CONSUMER_METHODS` in a subclass of
+`VectorParity`. The list replaces the default one, so start from the default
+list:
+
+```ts
+provideCases('container.manager.child-container.get-service');
+
+class AppVectorParity extends VectorParity {
+    protected static override readonly CONSUMER_METHODS = [...super.CONSUMER_METHODS, 'provideCases'];
+}
+```
+
 A `VectorDefectException` reports a manifest, a checkout or a vector file that
-is not valid. [`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
+is not valid, and a test file or a test directory that cannot be read.
+[`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
 
 ## Versioning and Release Process
 
