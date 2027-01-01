@@ -6,6 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
+import { AnyOrderList } from '../Vector/Data/AnyOrderList.ts';
 import { CodePointOrder } from './CodePointOrder.ts';
 import { ValueMap } from './ValueMap.ts';
 
@@ -14,6 +15,10 @@ export class ValueText {
      * Write a value as the text that a message shows.
      */
     static fromValue(value: unknown): string {
+        if (value instanceof AnyOrderList) {
+            return this.fromValue(value.elements);
+        }
+
         if (Array.isArray(value)) {
             return `[${value.map((element) => this.fromValue(element)).join(',')}]`;
         }

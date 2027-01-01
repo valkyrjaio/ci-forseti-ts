@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ValueText } from '../../../../src/Forseti/Support/ValueText.ts';
+import { AnyOrderList } from '../../../../src/Forseti/Vector/Data/AnyOrderList.ts';
 
 describe('ValueText', () => {
     it.each([
@@ -26,6 +27,7 @@ describe('ValueText', () => {
             { b: [{ d: 1, c: 2 }], B: 3, 10: 4, 9: 5 },
             '{"10":4,"9":5,"B":3,"b":[{"c":2,"d":1}]}',
         ],
+        ['a list that is marked', { a: new AnyOrderList([2, new AnyOrderList([1])]) }, '{"a":[2,[1]]}'],
         ['an object of a class', new Map(), '<Map>'],
         ['a function', () => 1, '<Function>'],
     ])('writes %s', (_, value: unknown, text) => {
