@@ -51,6 +51,7 @@ export class Checkout {
         const topLevel = this.runGit(['rev-parse', '--show-toplevel']);
 
         // Git also answers inside a directory of another repository, and it then names that repository
+        // The definition counts each failure of this command as no checkout, such as a broken configuration
         if (topLevel.started && !this.isRoot(topLevel)) {
             return null;
         }
