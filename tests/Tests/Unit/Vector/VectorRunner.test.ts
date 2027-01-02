@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Outcome } from '../../../../src/Forseti/Outcome/Data/Outcome.ts';
 import { OutcomeStatus } from '../../../../src/Forseti/Outcome/Enum/OutcomeStatus.ts';
+import { VectorDefectException } from '../../../../src/Forseti/Throwable/Exception/VectorDefectException.ts';
 import { CodeTrees } from '../../../../src/Forseti/Vector/CodeTrees.ts';
 import { AnyOrderList } from '../../../../src/Forseti/Vector/Data/AnyOrderList.ts';
 import { VectorCase } from '../../../../src/Forseti/Vector/Data/VectorCase.ts';
@@ -174,5 +175,91 @@ describe('VectorRunner', () => {
         expect(VectorRunner.anyOrder([1, 2])).toStrictEqual(new AnyOrderList([1, 2]));
         expect(VectorRunner.anyOrder({ a: 1 })).toStrictEqual({ a: 1 });
         expect(VectorRunner.anyOrder(null)).toBeNull();
+    });
+
+    it('waits for each step and for its projection', async () => {
+        const results = await new VectorRunner(TREES).runSteps(
+            [{ call: 'a' }, { call: 'b', catches: true }, { call: 'same', args: [0, 0] }],
+            (step) => (step.call === 'a' ? Promise.resolve(1) : Promise.reject(new SampleFirstExceptionFixture('b'))),
+            (_, result) => Promise.resolve([result]),
+        );
+
+        expect(results).toStrictEqual([[1], 'SampleFirstExceptionFixture', true]);
+    });
+
+    it('gives the raw result of each step where the test projects none', async () => {
+        const results = await new VectorRunner(TREES).runSteps([{ call: 'a' }, { call: 'b' }], (step) =>
+            step.call === 'a' ? undefined : 1,
+        );
+
+        expect(results).toStrictEqual([null, 1]);
+    });
+
+    it('keeps the result of a step when a later step changes it', async () => {
+        const list: number[] = [];
+        const steps = [{ call: 'all' }, { call: 'add' }, { call: 'all' }, { call: 'same', args: [0, 2] }];
+        const results = await new VectorRunner(TREES).runSteps(steps, (step) =>
+            step.call === 'all' ? list : list.push(1),
+        );
+
+        expect(results).toStrictEqual([[], 1, [1], true]);
+    });
+
+    it('keeps null for a caught step that compares two steps', async () => {
+        const steps = [{ call: 'a' }, { call: 'same', args: [0, 0], catches: true }];
+
+        expect(await new VectorRunner(TREES).runSteps(steps, () => 1)).toStrictEqual([1, null]);
+    });
+
+    it.each([
+        ['one argument only', [0], 'The test reads an integer, and the vector holds null'],
+        ['a step before the first', [0, -1], 'The step `same` names the step -1, which did not run yet'],
+        ['the step itself', [0, 1], 'The step `same` names the step 1, which did not run yet'],
+    ])('rejects a comparison with %s', async (_, args, message) => {
+        const steps = [{ call: 'a' }, { call: 'same', args }];
+
+        await expect(new VectorRunner(TREES).runSteps(steps, () => 1)).rejects.toThrow(
+            new VectorDefectException(message),
+        );
+    });
+
+    it('catches no defect in a nested step', async () => {
+        const runner = new VectorRunner(TREES);
+        const steps = [{ call: 'a', catches: true }];
+        const call = (): never => {
+            throw new VectorDefectException('The test maps no call `a`');
+        };
+
+        await expect(runner.runNestedSteps(steps, call)).rejects.toThrow('The test maps no call `a`');
+        expect(() => {
+            runner.runNestedStepsSync(steps, call);
+        }).toThrow('The test maps no call `a`');
+    });
+
+    it('compares nested steps, with null for a caught one', async () => {
+        const runner = new VectorRunner(TREES);
+        const steps = [
+            { call: 'a', catches: true },
+            { call: 'same', args: [0, 0] },
+            { call: 'same', args: [1, 3] },
+        ];
+        const call = (): never => {
+            throw new SampleFirstExceptionFixture('a');
+        };
+
+        await expect(runner.runNestedSteps(steps, call)).rejects.toThrow('names the step 3');
+        expect(() => {
+            runner.runNestedStepsSync(steps, call);
+        }).toThrow('names the step 3');
+    });
+
+    // Vitest fails the run for a promise whose error nothing handles
+    it.each([
+        ['succeeds', (): Promise<void> => Promise.resolve()],
+        ['fails', (): Promise<void> => Promise.reject(new SampleFirstExceptionFixture('a'))],
+    ])('rejects a promise of a nested step that %s', (_, call) => {
+        expect(() => {
+            new VectorRunner(TREES).runNestedStepsSync([{ call: 'a', catches: true }], call);
+        }).toThrow(new VectorDefectException('The step `a` gives a promise where nothing waits for it'));
     });
 });

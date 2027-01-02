@@ -95,6 +95,33 @@ right type.
 - The second argument of the constructor gives the shared names of an error,
   where they are not the class name.
 
+`runSteps()` runs the steps of an input and gives the result of each one. Your
+closure maps each call to your code, and a call that it does not know is a
+defect of the test:
+
+```ts
+import { VectorDefectException } from '@valkyrjaio/ci-forseti/Throwable/Exception/VectorDefectException.ts';
+
+const counter = new Counter();
+const outcome = await runner.check(vectorCase, (input) =>
+    runner.runSteps(VectorInput.map(input)['steps'], (step) => {
+        switch (step.call) {
+            case 'add':
+                return counter.add(VectorInput.integer(step.args[0]));
+            case 'total':
+                return counter.getTotal();
+            default:
+                throw new VectorDefectException(`The test maps no call \`${step.call}\``);
+        }
+    }),
+);
+```
+
+A third argument turns the raw result of a step into neutral data.
+`runNestedSteps()` runs the steps that an argument of a call holds, and it waits
+for each one. Use `runNestedStepsSync()` in a function that cannot wait, such as
+a factory of a container.
+
 Remove the copies after the tests of a file:
 
 ```ts
