@@ -32,7 +32,7 @@
         "src"
     ],
     "engines": {
-        "node": ">=22"
+        "node": ">=24.13"
     },
     "scripts": {
         "build": "cd .github/ci/typescript && npm ci && npm run build",
