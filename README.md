@@ -205,7 +205,7 @@ class AppVectorParity extends VectorParity {
 
 A `VectorDefectException` reports a manifest, a checkout or a vector file that
 is not valid, and a test file or a test directory that cannot be read.
-[`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
+[`projects/forseti`][harness url] holds the full rules.
 
 ## Versioning and Release Process
 
@@ -234,7 +234,7 @@ This package is open-source software licensed under the
 [MIT license][MIT license url]. See [`LICENSE.md`](./LICENSE.md).
 
 [forseti url]: https://github.com/valkyrjaio/forseti
-[harness url]: https://github.com/valkyrjaio/architecture/blob/master/convention/TEST_VECTOR_HARNESS.md
+[harness url]: https://github.com/valkyrjaio/architecture/blob/master/projects/forseti/README.md
 [vocabulary url]: https://github.com/valkyrjaio/.github/blob/26.x/VOCABULARY.md
 [contributing url]: https://github.com/valkyrjaio/.github/blob/26.x/CONTRIBUTING.md
 [security vulnerabilities url]: https://github.com/valkyrjaio/.github/blob/26.x/SECURITY.md
