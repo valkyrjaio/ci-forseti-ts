@@ -253,9 +253,13 @@ describe('VectorRunner', () => {
         }).toThrow('names the step 3');
     });
 
-    it('rejects a promise of a nested step that nothing waits for', () => {
+    // Vitest fails the run for a promise whose error nothing handles
+    it.each([
+        ['succeeds', (): Promise<void> => Promise.resolve()],
+        ['fails', (): Promise<void> => Promise.reject(new SampleFirstExceptionFixture('a'))],
+    ])('rejects a promise of a nested step that %s', (_, call) => {
         expect(() => {
-            new VectorRunner(TREES).runNestedStepsSync([{ call: 'a', catches: true }], () => Promise.resolve());
+            new VectorRunner(TREES).runNestedStepsSync([{ call: 'a', catches: true }], call);
         }).toThrow(new VectorDefectException('The step `a` gives a promise where nothing waits for it'));
     });
 });

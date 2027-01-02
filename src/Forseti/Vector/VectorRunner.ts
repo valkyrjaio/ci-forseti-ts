@@ -133,6 +133,9 @@ export class VectorRunner {
 
                 // Nothing would wait for it, so an error of the step would be lost
                 if (result instanceof Promise) {
+                    // An error that nothing handles would show in the run beside the defect
+                    result.catch(() => undefined);
+
                     throw new VectorDefectException(
                         `The step \`${step.call}\` gives a promise where nothing waits for it`,
                     );
